@@ -4,7 +4,6 @@ from .models import Producto, Gasto, CategoriaGasto, CategoriaProducto
 class ProductoForm(forms.ModelForm):
     class Meta:
         model = Producto
-        # FIJATE QUE ACA NO ESTAN TALLE NI COLOR
         fields = [
             'nombre', 
             'codigo_barras', 
@@ -15,19 +14,21 @@ class ProductoForm(forms.ModelForm):
             'unidad_medida', 
             'stock_minimo', 
             'controlar_stock', 
-            'es_servicio'
+            'es_servicio',
+            'activo'  # <--- ¡ESTO FALTABA! Por eso no aparecía el botón.
         ]
         widgets = {
-            'nombre': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ej: Martillo Bola'}),
-            'codigo_barras': forms.TextInput(attrs={'class': 'form-control', 'autofocus': 'true'}),
+            'nombre': forms.TextInput(attrs={'class': 'form-control'}),
+            'codigo_barras': forms.TextInput(attrs={'class': 'form-control'}),
             'categoria': forms.Select(attrs={'class': 'form-select'}),
             'precio_costo': forms.NumberInput(attrs={'class': 'form-control'}),
             'precio_venta': forms.NumberInput(attrs={'class': 'form-control'}),
             'stock_actual': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.001'}),
             'unidad_medida': forms.Select(attrs={'class': 'form-select'}),
             'stock_minimo': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.001'}),
-            'controlar_stock': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
-            'es_servicio': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'controlar_stock': forms.CheckboxInput(attrs={'class': 'form-check-input', 'id': 'checkControlStock'}),
+            'es_servicio': forms.CheckboxInput(attrs={'class': 'form-check-input', 'id': 'checkServicio'}),
+            'activo': forms.CheckboxInput(attrs={'class': 'form-check-input', 'checked': 'checked'}),
         }
 
 class GastoForm(forms.ModelForm):

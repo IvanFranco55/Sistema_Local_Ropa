@@ -49,6 +49,7 @@
                             <div class="fw-bold">{{ p.nombre }}</div>
                             <small class="text-muted font-monospace"><i class="bi bi-upc"></i> {{ p.codigo_barras|default:"Sin Código" }}</small>
                             {% if p.es_servicio %}<span class="badge bg-success ms-1">Servicio</span>{% endif %}
+                            {% if not p.activo %}<span class="badge bg-danger ms-1">INACTIVO</span>{% endif %}
                         </td>
                         <td>
                             {% if p.categoria %}
@@ -108,20 +109,21 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-8">
-                            <label class="form-label">Nombre del Producto</label>
+                            <label class="form-label fw-bold">Nombre del Producto</label>
                             {{ form.nombre }}
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Código de Barras</label>
+                            <label class="form-label fw-bold">Código de Barras</label>
                             {{ form.codigo_barras }}
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">Categoría</label>
+                            <label class="form-label fw-bold">Categoría</label>
                             {{ form.categoria }}
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Unidad de Medida</label>
+
+                        <div class="col-md-6 bloque-stock">
+                            <label class="form-label fw-bold">Unidad de Medida</label>
                             {{ form.unidad_medida }}
                         </div>
 
@@ -133,7 +135,7 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold">Precio Venta</label>
+                            <label class="form-label fw-bold text-success">Precio Venta</label>
                             <div class="input-group">
                                 <span class="input-group-text">$</span>
                                 {{ form.precio_venta }}
@@ -142,24 +144,54 @@
 
                         <hr>
 
-                        <div class="col-md-4">
-                            <label class="form-label">Stock Actual</label>
+                        <div class="col-md-4 bloque-stock">
+                            <label class="form-label fw-bold">Stock Actual</label>
                             {{ form.stock_actual }}
                         </div>
-                        <div class="col-md-4">
-                            <label class="form-label">Stock Mínimo (Alerta)</label>
+
+                        <div class="col-md-4 bloque-stock">
+                            <label class="form-label text-danger">Stock Mínimo (Alerta)</label>
                             {{ form.stock_minimo }}
                         </div>
-                        <div class="col-md-4 pt-4">
-                            <div class="form-check form-switch">
-                                {{ form.controlar_stock }}
-                                <label class="form-check-label">Controlar Stock</label>
-                            </div>
-                            <div class="form-check form-switch">
-                                {{ form.es_servicio }}
-                                <label class="form-check-label">Es Servicio</label>
+                        
+                        <div class="col-md-4">
+                            <div class="border p-3 rounded bg-light h-100">
+                                
+                                <div class="form-check form-switch mb-3">
+                                    {{ form.activo }}
+                                    <label class="form-check-label fw-bold text-dark">
+                                        Habilitar Producto
+                                    </label>
+                                    <small class="text-muted d-block lh-1" style="font-size: 0.75rem;">
+                                        Si está apagado, no aparecerá en la Caja.
+                                    </small>
+                                </div>
+
+                                <hr class="my-2">
+
+                                <div class="form-check form-switch mb-3 bloque-stock">
+                                    {{ form.controlar_stock }}
+                                    <label class="form-check-label fw-bold text-dark">
+                                        ¿Restar Stock?
+                                    </label>
+                                    <small class="text-muted d-block lh-1" style="font-size: 0.75rem;">
+                                        Descuenta inventario al vender.
+                                    </small>
+                                </div>
+
+                                <div class="form-check form-switch">
+                                    {{ form.es_servicio }}
+                                    <label class="form-check-label fw-bold text-primary">
+                                        Es un Servicio
+                                    </label>
+                                    <small class="text-muted d-block lh-1" style="font-size: 0.75rem;">
+                                        Ej: Flete, Copias. (Stock Infinito).
+                                    </small>
+                                </div>
+                                
                             </div>
                         </div>
+
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -170,4 +202,29 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Buscamos el checkbox de servicio por ID o por nombre si el ID falla
+        const switchServicio = document.getElementById('checkServicio') || document.querySelector('[name="es_servicio"]');
+        const bloquesOcultables = document.querySelectorAll('.bloque-stock');
+        
+        function actualizarVista() {
+            if (switchServicio && switchServicio.checked) {
+                // Si es servicio, ocultamos los campos de stock y unidad
+                bloquesOcultables.forEach(bloque => bloque.style.display = 'none');
+            } else {
+                // Si es producto normal, los mostramos
+                bloquesOcultables.forEach(bloque => bloque.style.display = 'block');
+            }
+        }
+
+        if (switchServicio) {
+            // Escuchar el click
+            switchServicio.addEventListener('change', actualizarVista);
+            // Ejecutar al cargar
+            actualizarVista();
+        }
+    });
+</script>
 {% endblock %}

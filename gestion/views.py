@@ -9,7 +9,7 @@ import json
 import decimal
 from datetime import timedelta, datetime
 
-# Importamos los modelos y forms actualizados
+# Importamos los modelos y forms
 from .models import Producto, Venta, DetalleVenta, Gasto, Pago, CategoriaGasto
 from .forms import ProductoForm, GastoForm, CategoriaForm
 
@@ -32,11 +32,13 @@ def procesar_venta(request):
             # --- VALIDACIÓN DE STOCK ---
             for item in data['carrito']:
                 producto = Producto.objects.get(id=item['id'])
-                if producto.controlar_stock and producto.stock_actual < decimal.Decimal(str(item['cantidad'])):
-                    return JsonResponse({
-                        'status': 'error', 
-                        'mensaje': f'No hay suficiente stock de {producto.nombre}. Quedan {producto.stock_actual}.'
-                    })
+                # Solo validamos stock si NO es un servicio
+                if not producto.es_servicio and producto.controlar_stock:
+                    if producto.stock_actual < decimal.Decimal(str(item['cantidad'])):
+                        return JsonResponse({
+                            'status': 'error', 
+                            'mensaje': f'Falta stock de {producto.nombre}. Quedan {producto.stock_actual}.'
+                        })
 
             # --- 1. Crear la Venta ---
             es_fiado = (data['metodo_pago'] == 'Cuenta Corriente')
@@ -44,7 +46,8 @@ def procesar_venta(request):
                 total=decimal.Decimal(str(data['total'])),
                 metodo_pago=data['metodo_pago'],
                 cliente=data.get('cliente', ''), 
-                es_deuda=es_fiado
+                es_deuda=es_fiado,
+                monto_pagado=0 if es_fiado else decimal.Decimal(str(data['total']))
             )
 
             # --- 2. Guardar detalles y restar stock ---
@@ -63,8 +66,10 @@ def procesar_venta(request):
                     subtotal=subtotal
                 )
 
-                producto.stock_actual -= cantidad
-                producto.save()
+                # Si es servicio, NO restamos stock
+                if not producto.es_servicio:
+                    producto.stock_actual -= cantidad
+                    producto.save()
 
             return JsonResponse({'status': 'success', 'ticket_id': nueva_venta.id})
 
@@ -86,6 +91,7 @@ def historial_ventas(request):
     else:
         fecha_filtro = timezone.now().date()
 
+    # Base de consultas
     if busqueda:
         ventas = Venta.objects.filter(id=busqueda)
         titulo_pantalla = f"Resultado Ticket #{busqueda}"
@@ -93,13 +99,19 @@ def historial_ventas(request):
         ventas = Venta.objects.filter(fecha__date=fecha_filtro).order_by('-fecha')
         titulo_pantalla = f"Movimientos del {fecha_filtro.strftime('%d/%m/%Y')}"
     
-    pagos_recibidos = Pago.objects.filter(fecha__date=fecha_filtro).order_by('-fecha')
+    # --- CORRECCIÓN CLAVE: FILTRAR PAGOS DE VENTAS ANULADAS ---
+    # Solo traemos pagos cuya venta original NO esté anulada
+    pagos_recibidos = Pago.objects.filter(fecha__date=fecha_filtro, venta__anulada=False).order_by('-fecha')
+    
+    # Solo sumamos ventas NO anuladas
     ventas_validas = ventas.filter(anulada=False)
 
     ingreso_efectivo = ventas_validas.filter(metodo_pago='Efectivo').aggregate(Sum('total'))['total__sum'] or 0
     ingreso_transf = ventas_validas.filter(metodo_pago='Transferencia').aggregate(Sum('total'))['total__sum'] or 0
-    ingreso_credito = ventas_validas.filter(metodo_pago='Tarjeta Crédito').aggregate(Sum('total'))['total__sum'] or 0
-    ingreso_debito = ventas_validas.filter(metodo_pago='Tarjeta Débito').aggregate(Sum('total'))['total__sum'] or 0
+    ingreso_credito = ventas_validas.filter(metodo_pago__icontains='Crédito').aggregate(Sum('total'))['total__sum'] or 0
+    ingreso_debito = ventas_validas.filter(metodo_pago__icontains='Débito').aggregate(Sum('total'))['total__sum'] or 0
+    
+    # Suma de cobros de deudas (Pagos parciales)
     ingreso_por_cobros = pagos_recibidos.aggregate(Sum('monto'))['monto__sum'] or 0
 
     total_dia = ingreso_efectivo + ingreso_transf + ingreso_credito + ingreso_debito + ingreso_por_cobros
@@ -132,7 +144,7 @@ def listar_stock(request):
         productos = Producto.objects.filter(activo=True).order_by('nombre')
 
     if busqueda:
-        # ACÁ ESTABA EL ERROR: Cambiamos 'color' por 'codigo_barras'
+        # Busca por Nombre O Código de Barras
         productos = productos.filter(
             Q(nombre__icontains=busqueda) | 
             Q(codigo_barras__icontains=busqueda)
@@ -179,14 +191,23 @@ def eliminar_producto(request, id):
 @login_required
 def anular_venta(request, id):
     venta = get_object_or_404(Venta, id=id)
+    
     if not venta.anulada:
+        # 1. Devolvemos el stock (Solo si no es servicio)
         for detalle in venta.detalles.all():
-            producto = detalle.producto
-            producto.stock_actual += detalle.cantidad
-            producto.save()
-        messages.success(request, "Venta anulada y stock devuelto.")
+            if not detalle.producto.es_servicio:
+                detalle.producto.stock_actual += detalle.cantidad
+                detalle.producto.save()
+        
+        # 2. Marcamos como anulada
         venta.anulada = True
         venta.save()
+        
+        # 3. Opcional: Si querés borrar los pagos asociados a esta venta (para limpiar deudas)
+        # venta.pagos.all().delete() 
+
+        messages.success(request, f"Ticket #{venta.id} anulado. El dinero se descontó de la caja y el stock volvió.")
+        
     return redirect('historial')
 
 @login_required
@@ -206,7 +227,7 @@ def balance_general(request):
             fecha_obj = datetime.strptime(fecha_custom, '%Y-%m-%d').date()
             ventas_qs = Venta.objects.filter(fecha__date=fecha_obj, anulada=False)
             gastos_qs = Gasto.objects.filter(fecha=fecha_obj)
-            pagos_qs = Pago.objects.filter(fecha__date=fecha_obj)
+            pagos_qs = Pago.objects.filter(fecha__date=fecha_obj, venta__anulada=False) # <--- OJO AQUÍ
             titulo_periodo = f"Balance del {fecha_obj.strftime('%d/%m/%Y')}"
             filtro = 'dia'
         except ValueError:
@@ -216,29 +237,32 @@ def balance_general(request):
         if filtro == 'dia':
             ventas_qs = Venta.objects.filter(fecha__date=hoy.date(), anulada=False)
             gastos_qs = Gasto.objects.filter(fecha=hoy.date())
-            pagos_qs = Pago.objects.filter(fecha__date=hoy.date())
+            pagos_qs = Pago.objects.filter(fecha__date=hoy.date(), venta__anulada=False)
             titulo_periodo = f"Hoy ({hoy.date().strftime('%d/%m')})"
         elif filtro == 'semana':
             inicio_semana = hoy - timedelta(days=hoy.weekday())
             ventas_qs = Venta.objects.filter(fecha__date__gte=inicio_semana.date(), anulada=False)
             gastos_qs = Gasto.objects.filter(fecha__gte=inicio_semana.date())
-            pagos_qs = Pago.objects.filter(fecha__date__gte=inicio_semana.date())
+            pagos_qs = Pago.objects.filter(fecha__date__gte=inicio_semana.date(), venta__anulada=False)
             titulo_periodo = "Esta Semana"
         elif filtro == 'anio':
             ventas_qs = Venta.objects.filter(fecha__year=hoy.year, anulada=False)
             gastos_qs = Gasto.objects.filter(fecha__year=hoy.year)
-            pagos_qs = Pago.objects.filter(fecha__year=hoy.year)
+            pagos_qs = Pago.objects.filter(fecha__year=hoy.year, venta__anulada=False)
             titulo_periodo = f"Año {hoy.year}"
         else: 
             ventas_qs = Venta.objects.filter(fecha__year=hoy.year, fecha__month=hoy.month, anulada=False)
             gastos_qs = Gasto.objects.filter(fecha__year=hoy.year, fecha__month=hoy.month)
-            pagos_qs = Pago.objects.filter(fecha__year=hoy.year, fecha__month=hoy.month)
+            pagos_qs = Pago.objects.filter(fecha__year=hoy.year, fecha__month=hoy.month, venta__anulada=False)
             titulo_periodo = "Este Mes"
 
+    # --- CÁLCULO BLINDADO ---
     ingresos_directos = ventas_qs.exclude(metodo_pago='Cuenta Corriente').aggregate(Sum('total'))['total__sum'] or 0
     ingresos_por_cobros = pagos_qs.aggregate(Sum('monto'))['monto__sum'] or 0
+    
     total_ingresos = ingresos_directos + ingresos_por_cobros
     total_egresos = gastos_qs.aggregate(Sum('monto'))['monto__sum'] or 0
+    
     balance = total_ingresos - total_egresos
     fiado_generado = ventas_qs.filter(metodo_pago='Cuenta Corriente').aggregate(Sum('total'))['total__sum'] or 0
 
@@ -307,6 +331,7 @@ def eliminar_gasto(request, id):
 
 @login_required
 def lista_deudores(request):
+    # Traer solo deudas NO anuladas
     todas_las_deudas = Venta.objects.filter(es_deuda=True, anulada=False).order_by('-fecha')
     clientes_agrupados = {}
 
