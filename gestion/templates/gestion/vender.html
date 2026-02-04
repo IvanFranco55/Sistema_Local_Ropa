@@ -1,0 +1,268 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<style>
+    .card-venta { height: 80vh; display: flex; flex-direction: column; }
+    .lista-productos { flex-grow: 1; overflow-y: auto; background: white; border: 1px solid #eee; }
+    .total-gigante { font-size: 3.5rem; font-weight: 800; color: #198754; text-align: right; }
+    .item-carrito { border-bottom: 1px solid #eee; padding: 10px; }
+    .item-carrito:last-child { border-bottom: none; }
+</style>
+
+<div class="row">
+    
+    <div class="col-md-7">
+        <div class="card p-4 h-100">
+            <h4 class="mb-3 text-secondary"><i class="bi bi-search"></i> Buscar Producto</h4>
+            
+            <div class="input-group mb-4">
+                <span class="input-group-text bg-white text-secondary">
+                    <i class="bi bi-search"></i> </span>
+                <input type="text" id="buscador" class="form-control form-control-lg border-start-0" 
+                       placeholder="Escribe para buscar..." onkeyup="filtrarProductos()">
+            </div>
+            
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="tablaProductos">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Producto</th>
+                            <th>Talle/Color</th>
+                            <th>Precio</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in productos %}
+                        <tr class="producto-row">
+                            <td class="nombre-prod">
+                                <span class="fw-bold">{{ p.nombre }}</span>
+                                {% if not p.activo %}<span class="badge bg-danger">Inactivo</span>{% endif %}
+                            </td>
+                            <td><span class="badge bg-secondary">{{ p.talle }}</span> {{ p.color }}</td>
+                            <td class="text-success fw-bold">${{ p.precio_venta }}</td>
+                            <td>
+                                <button class="btn btn-outline-primary btn-sm rounded-pill px-3" 
+                                    onclick="agregarProducto('{{ p.id }}', '{{ p.nombre }} {{ p.talle }} {{ p.color }}', '{{ p.precio_venta }}')">
+                                    <i class="bi bi-cart-plus"></i> Agregar
+                                </button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                No hay productos cargados. Ve al Admin a cargar stock.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card card-venta p-3 bg-light">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h4 class="m-0"><i class="bi bi-receipt"></i> Venta Actual</h4>
+                <span class="badge bg-warning text-dark" id="ticket-id">Nueva Venta</span>
+            </div>
+
+            <div class="lista-productos p-3 rounded mb-3" id="carrito-contenedor">
+                <p class="text-center text-muted mt-5">
+                    El carrito está vacío.
+                </p>
+            </div>
+
+            <div class="bg-white p-3 rounded shadow-sm">
+                <div class="d-flex justify-content-between align-items-end mb-1">
+                    <span class="h5 text-muted mb-2">TOTAL A PAGAR:</span>
+                    <div class="total-gigante" id="total-display">$0.00</div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-success btn-lg py-3 fw-bold" onclick="cobrar()">
+                        <i class="bi bi-cash-coin"></i> COBRAR
+                    </button>
+                    
+                    <button class="btn btn-outline-danger btn-sm" onclick="vaciarCarrito()">
+                        <i class="bi bi-trash"></i> Cancelar / Limpiar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let carrito = []; 
+    let total = 0;
+
+    // 1. AGREGAR AL CARRITO
+    function agregarProducto(id, nombre, precio) {
+        precio = parseFloat(precio.replace(',', '.')); 
+        
+        let encontrado = carrito.find(item => item.id === id);
+        
+        if (encontrado) {
+            encontrado.cantidad++;
+            encontrado.subtotal = encontrado.cantidad * precio;
+        } else {
+            carrito.push({
+                id: id,
+                nombre: nombre,
+                precio: precio,
+                cantidad: 1,
+                subtotal: precio
+            });
+        }
+        actualizarVistaCarrito();
+    }
+
+    // 2. MOSTRAR CARRITO
+    function actualizarVistaCarrito() {
+        const contenedor = document.getElementById('carrito-contenedor');
+        const totalDisplay = document.getElementById('total-display');
+        
+        contenedor.innerHTML = ''; 
+        total = 0;
+
+        if (carrito.length === 0) {
+            contenedor.innerHTML = '<p class="text-center text-muted mt-5">El carrito está vacío.</p>';
+            totalDisplay.innerText = '$0.00';
+            return;
+        }
+
+        carrito.forEach((item, index) => {
+            total += item.subtotal;
+            
+            let html = `
+                <div class="item-carrito d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="fw-bold">${item.nombre}</div>
+                        <div class="text-muted small">$${item.precio} x ${item.cantidad} u.</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-success">$${item.subtotal.toFixed(2)}</div>
+                        <button class="btn btn-sm btn-outline-danger py-0 px-2" onclick="eliminarItem(${index})">x</button>
+                    </div>
+                </div>
+            `;
+            contenedor.innerHTML += html;
+        });
+
+        totalDisplay.innerText = '$' + total.toFixed(2);
+    }
+
+    // 3. ELIMINAR ITEM
+    function eliminarItem(index) {
+        carrito.splice(index, 1);
+        actualizarVistaCarrito();
+    }
+
+    // 4. VACIAR TODO
+    function vaciarCarrito() {
+        carrito = [];
+        actualizarVistaCarrito();
+    }
+
+    // 5. FILTRAR PRODUCTOS
+    function filtrarProductos() {
+        let input = document.getElementById('buscador').value.toLowerCase();
+        let filas = document.getElementsByClassName('producto-row');
+
+        for (let i = 0; i < filas.length; i++) {
+            let texto = filas[i].getElementsByClassName('nombre-prod')[0].innerText.toLowerCase();
+            if (texto.indexOf(input) > -1) {
+                filas[i].style.display = "";
+            } else {
+                filas[i].style.display = "none";
+            }
+        }
+    }
+
+    // 6. COBRAR (NUEVA FUNCIÓN 2.0)
+    // NUEVA FUNCIÓN COBRAR CON RECARGO 15%
+async function cobrar() {
+    // ... (Validaciones de carrito vacio igual que antes) ...
+    if (carrito.length === 0) { Swal.fire('Error', 'Carrito vacío', 'warning'); return; }
+
+    // 1. Elegir Método
+    const { value: metodo } = await Swal.fire({
+        title: 'Finalizar Venta',
+        input: 'select',
+        inputOptions: {
+            'Efectivo': 'Efectivo 💵',
+            'Transferencia': 'Transferencia 📱',
+            'Tarjeta Crédito': 'Tarjeta Crédito 💳', // Quitamos el texto (+15%) del select para que quede limpio
+            'Tarjeta Débito': 'Tarjeta Débito 💳',
+            'Cuenta Corriente': 'Cuenta Corriente (Fiado) 📒'
+        },
+        inputPlaceholder: 'Seleccioná método...',
+        showCancelButton: true
+    });
+
+    if (!metodo) return;
+
+    // --- LÓGICA DEL RECARGO (SOLO VISUAL) ---
+    let totalParaCobrar = total; 
+    let mensajeRecargo = "";
+
+    // Si es tarjeta, calculamos el 15% SOLO PARA MOSTRARTE
+    if (metodo === 'Tarjeta Crédito' || metodo === 'Tarjeta Débito') {
+        let recargo = total * 0.15;
+        totalParaCobrar = total + recargo; // Esto es lo que pones en el posnet
+        
+        mensajeRecargo = `
+            <div class="alert alert-warning text-start">
+                <i class="bi bi-info-circle"></i> <b>Atención:</b><br>
+                El cliente paga: <b>$${totalParaCobrar.toFixed(2)}</b> (con 15%)<br>
+                En tu caja entran: <b>$${total.toFixed(2)}</b>
+            </div>
+        `;
+    }
+
+    let nombreCliente = "";
+    if (metodo === 'Cuenta Corriente') {
+        // ... (Lógica de pedir nombre igual que antes) ...
+        const { value: nombre } = await Swal.fire({title: 'Nombre del Cliente', input: 'text'});
+        if (!nombre) return;
+        nombreCliente = nombre;
+    }
+
+    // CONFIRMACIÓN
+    const confirmacion = await Swal.fire({
+        title: `Cobrar $${totalParaCobrar.toFixed(2)}`, // Mostramos el total con recargo
+        html: mensajeRecargo + "¿Confirmar venta?",
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, Cobrar',
+        confirmButtonColor: '#198754'
+    });
+
+    if (!confirmacion.isConfirmed) return;
+
+    // --- AQUÍ ESTÁ EL CAMBIO CLAVE ---
+    const datosVenta = {
+        carrito: carrito,
+        total: total,     // <--- ENVIAMOS EL TOTAL ORIGINAL (SIN EL 15%)
+        metodo_pago: metodo,
+        cliente: nombreCliente 
+    };
+
+    // ... (El fetch sigue igual) ...
+    try {
+        const response = await fetch('/api/procesar_venta/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(datosVenta)
+        });
+        // ... resto del código igual ...
+        const data = await response.json();
+        if(data.status === 'success'){
+             Swal.fire('Éxito', 'Ticket #'+data.ticket_id, 'success').then(() => location.reload());
+        }
+    } catch (e) { console.error(e); }
+}
+</script> {% endblock %}

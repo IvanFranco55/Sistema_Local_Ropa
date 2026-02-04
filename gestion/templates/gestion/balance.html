@@ -1,0 +1,189 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    
+        <h2 class="mb-0 fw-bold text-nowrap">
+            <i class="bi bi-pie-chart-fill"></i> Finanzas: <span class="text-primary">{{ titulo_periodo }}</span>
+        </h2>
+        
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            
+            <a href="{% url 'listar_gastos' %}" class="btn btn-danger d-flex align-items-center gap-2 shadow-sm text-nowrap">
+                <i class="bi bi-wallet2"></i> 
+                <span>Gestionar Gastos</span>
+            </a>
+
+            <div class="vr mx-2 text-muted" style="height: 25px;"></div> 
+
+            <div class="btn-group shadow-sm" role="group">
+                <a href="?filtro=dia" class="btn btn-outline-dark {% if filtro_actual == 'dia' and not fecha_seleccionada %}active{% endif %}">Hoy</a>
+                <a href="?filtro=semana" class="btn btn-outline-dark {% if filtro_actual == 'semana' %}active{% endif %}">Semana</a>
+                <a href="?filtro=mes" class="btn btn-outline-dark {% if filtro_actual == 'mes' %}active{% endif %}">Mes</a>
+                <a href="?filtro=anio" class="btn btn-outline-dark {% if filtro_actual == 'anio' %}active{% endif %}">Año</a>
+            </div>
+            
+            <form method="GET" class="d-flex align-items-center">
+                <input type="date" 
+                    name="fecha" 
+                    class="form-control border-secondary shadow-sm" 
+                    style="width: 150px;" 
+                    value="{{ fecha_seleccionada }}" 
+                    onchange="this.form.submit()"
+                    title="Elegir fecha exacta">
+            </form>
+        </div>
+    </div>
+
+    <div class="row text-center mb-4">
+        <div class="col-md-4 mb-3">
+            <div class="card bg-success text-white h-100 shadow-sm">
+                <div class="card-header bg-success border-0 fw-bold">INGRESOS REALES</div>
+                <div class="card-body">
+                    <h2 class="card-title fw-bold">${{ total_ingresos }}</h2>
+                    <p class="card-text small text-white-50">Ventas cobradas + Pagos recibidos</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card bg-danger text-white h-100 shadow-sm">
+                <div class="card-header bg-danger border-0 fw-bold">EGRESOS (GASTOS)</div>
+                <div class="card-body">
+                    <h2 class="card-title fw-bold">${{ total_egresos }}</h2>
+                    <p class="card-text small text-white-50">Gastos fijos y variables</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-3">
+            <div class="card h-100 shadow-sm {% if balance >= 0 %}border-primary{% else %}border-dark{% endif %}">
+                <div class="card-header fw-bold text-white {% if balance >= 0 %}bg-primary{% else %}bg-dark{% endif %}">
+                    BALANCE NETO
+                </div>
+                <div class="card-body">
+                    <h2 class="card-title fw-bold {% if balance >= 0 %}text-primary{% else %}text-dark{% endif %}">
+                        ${{ balance }}
+                    </h2>
+                    <p class="card-text small text-muted">Ganancia real en mano</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if fiado_generado > 0 %}
+    <div class="alert alert-warning d-flex align-items-center shadow-sm mb-4" role="alert">
+        <i class="bi bi-exclamation-triangle-fill fs-4 me-3"></i>
+        <div>
+            <strong>Dato interesante:</strong> En este período generaste <b>${{ fiado_generado }}</b> en ventas fiadas que aún no cobraste.
+            <br><small>Esta plata NO está sumada en los ingresos de arriba.</small>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-0">
+            <ul class="nav nav-tabs card-header-tabs" id="finanzasTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active text-success fw-bold" id="ventas-tab" data-bs-toggle="tab" data-bs-target="#ventas" type="button">
+                        <i class="bi bi-cart-check"></i> Ventas Directas
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-primary fw-bold" id="cobros-tab" data-bs-toggle="tab" data-bs-target="#cobros" type="button">
+                        <i class="bi bi-cash-stack"></i> Cobros de Deuda
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-danger fw-bold" id="gastos-tab" data-bs-toggle="tab" data-bs-target="#gastos" type="button">
+                        <i class="bi bi-wallet2"></i> Gastos
+                    </button>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="card-body">
+            <div class="tab-content" id="finanzasTabContent">
+                
+                <div class="tab-pane fade show active" id="ventas" role="tabpanel">
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light sticky-top">
+                                <tr><th>Fecha</th><th>Ticket</th><th>Método</th><th class="text-end">Monto</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for v in ventas_list %}
+                                <tr>
+                                    <td>{{ v.fecha|date:"d/m H:i" }}</td>
+                                    <td>#{{ v.id }}</td>
+                                    <td>
+                                        {% if v.metodo_pago == 'Cuenta Corriente' %}
+                                            <span class="badge bg-warning text-dark">Fiado</span>
+                                        {% else %}
+                                            <span class="badge bg-success">{{ v.metodo_pago }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-bold {% if v.metodo_pago == 'Cuenta Corriente' %}text-muted text-decoration-line-through{% else %}text-success{% endif %}">
+                                        ${{ v.total }}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Sin ventas registradas.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="cobros" role="tabpanel">
+                    <div class="alert alert-info py-2"><small>Estos pagos suman a tu caja de hoy, aunque vengan de ventas viejas.</small></div>
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light sticky-top">
+                                <tr><th>Fecha Cobro</th><th>Cliente</th><th>Ticket Orig.</th><th class="text-end">Monto Cobrado</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for p in pagos_list %}
+                                <tr>
+                                    <td>{{ p.fecha|date:"d/m H:i" }}</td>
+                                    <td class="fw-bold">{{ p.venta.cliente }}</td>
+                                    <td>#{{ p.venta.id }}</td>
+                                    <td class="text-end fw-bold text-primary">+ ${{ p.monto }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">No hubo cobros de deudas en este período.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="gastos" role="tabpanel">
+                    <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light sticky-top">
+                                <tr><th>Fecha</th><th>Categoría</th><th>Descripción</th><th class="text-end">Monto</th></tr>
+                            </thead>
+                            <tbody>
+                                {% for g in gastos_list %}
+                                <tr>
+                                    <td>{{ g.fecha|date:"d/m" }}</td>
+                                    <td><span class="badge bg-secondary">{{ g.categoria.nombre }}</span></td>
+                                    <td>{{ g.descripcion }}</td>
+                                    <td class="text-end fw-bold text-danger">- ${{ g.monto }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Sin gastos registrados.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

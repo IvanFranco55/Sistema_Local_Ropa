@@ -1,0 +1,254 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    
+    <div class="row align-items-center mb-4">
+        <div class="col-md-6">
+            <h2 class="fw-bold"><i class="bi bi-clock-history"></i> {{ titulo_pantalla }}</h2>
+        </div>
+        
+        <div class="col-md-6">
+            <form method="GET" class="d-flex gap-2 justify-content-end align-items-center">
+                
+                <div class="input-group" style="max-width: 200px;">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-calendar3"></i>
+                    </span>
+                    <input type="date" 
+                           name="fecha" 
+                           class="form-control border-start-0 ps-0" 
+                           value="{{ fecha_seleccionada|date:'Y-m-d' }}"
+                           onchange="this.form.submit()"
+                           title="Filtrar por fecha">
+                </div>
+
+                <div class="input-group" style="max-width: 250px;">
+                    <input type="number" 
+                           name="q" 
+                           class="form-control" 
+                           placeholder="Buscar Ticket #..." 
+                           value="{{ request.GET.q }}">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+
+                {% if request.GET.q or request.GET.fecha %}
+                    <a href="{% url 'historial' %}" class="btn btn-secondary" title="Ver Hoy">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white p-3 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">CAJA REAL (HOY)</h6>
+                        <h2 class="fw-bold mb-0">${{ total_dia }}</h2>
+                        <small style="font-size: 0.8rem; opacity: 0.8">Ventas + Cobros Deuda</small>
+                    </div>
+                    <i class="bi bi-wallet2 fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-success text-white p-3 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">EFECTIVO</h6>
+                        <h3 class="fw-bold mb-0">${{ total_efectivo }}</h3>
+                    </div>
+                    <i class="bi bi-cash fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-info text-white p-3 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">TRANSFERENCIA</h6>
+                        <h3 class="fw-bold mb-0">${{ total_transferencia }}</h3>
+                    </div>
+                    <i class="bi bi-phone fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white p-3 shadow-sm h-100" style="background-color: #6610f2;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">TARJETA CRÉDITO</h6>
+                        <h3 class="fw-bold mb-0">${{ total_credito }}</h3>
+                    </div>
+                    <i class="bi bi-credit-card-2-front fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card text-white p-3 shadow-sm h-100" style="background-color: #fd7e14;">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-white-50">TARJETA DÉBITO</h6>
+                        <h3 class="fw-bold mb-0">${{ total_debito }}</h3>
+                    </div>
+                    <i class="bi bi-credit-card fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-warning text-dark p-3 shadow-sm h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 text-dark-50">FIADO / DEUDORES</h6>
+                        <h3 class="fw-bold mb-0">${{ total_deuda }}</h3>
+                    </div>
+                    <i class="bi bi-person-exclamation fs-1 opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-5">
+        <div class="card-header bg-white py-3">
+            <h5 class="m-0 fw-bold text-secondary"><i class="bi bi-receipt"></i> Ventas Generadas</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Ticket #</th>
+                        <th>Hora</th>
+                        <th>Método Pago / Cliente</th>
+                        <th class="text-end pe-4">Total</th>
+                        <th class="text-end pe-4">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in ventas %}
+                    <tr> 
+                        <td class="ps-4 fw-bold">#{{ v.id }}</td>
+                        <td class="text-muted">{{ v.fecha|date:"H:i" }} hs</td>
+                        
+                        <td>
+                            {% if v.metodo_pago == 'Efectivo' %}
+                                <span class="badge bg-success rounded-pill px-3">Efectivo</span>
+                            {% elif v.metodo_pago == 'Transferencia' %}
+                                <span class="badge bg-info text-dark rounded-pill px-3">Transferencia</span>
+                            {% elif v.metodo_pago == 'Tarjeta Crédito' %}
+                                <span class="badge text-white rounded-pill px-3" style="background-color: #6610f2;">Crédito</span>
+                            {% elif v.metodo_pago == 'Tarjeta Débito' %}
+                                <span class="badge text-white rounded-pill px-3" style="background-color: #fd7e14;">Débito</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark rounded-pill px-3">Fiado</span>
+                                {% if v.cliente %}
+                                    <div class="small fw-bold text-muted mt-1">
+                                        <i class="bi bi-person"></i> {{ v.cliente }}
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+
+                        <td class="text-end pe-4 fw-bold text-dark fs-5">${{ v.total }}</td>
+                        
+                        <td class="text-end pe-4">
+                            {% if v.anulada %}
+                                <span class="badge bg-danger">DEVOLUCIÓN / ANULADA</span>
+                            {% else %}
+                                <a href="#" onclick="confirmarAnulacion(event, {{ v.id }})" class="btn btn-sm btn-outline-danger" title="Devolver">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Devolver
+                                </a>
+                            {% endif %}
+                        </td>
+                    </tr> 
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                            {% if request.GET.q %}
+                                No se encontró el Ticket #{{ request.GET.q }}
+                            {% else %}
+                                Aún no hay ventas registradas hoy.
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if pagos_recibidos %}
+    <div class="card border-0 shadow-sm border-start border-success border-5">
+        <div class="card-header bg-white py-3">
+            <h5 class="m-0 fw-bold text-success"><i class="bi bi-cash-stack"></i> Dinero recibido de Deudas (Entregas)</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">Hora</th>
+                        <th>Cliente</th>
+                        <th>Corresponde al Ticket</th>
+                        <th class="text-end pe-4">Monto Entregado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pago in pagos_recibidos %}
+                    <tr>
+                        <td class="ps-4 text-muted">{{ pago.fecha|date:"H:i" }} hs</td>
+                        <td class="fw-bold">{{ pago.venta.cliente }}</td>
+                        <td>
+                            <a href="{% url 'historial' %}?q={{ pago.venta.id }}" class="text-decoration-none">
+                                #{{ pago.venta.id }} ({{ pago.venta.fecha|date:"d/m/Y" }})
+                            </a>
+                        </td>
+                        <td class="text-end pe-4 text-success fw-bold fs-5">
+                            + ${{ pago.monto }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="table-success">
+                        <td colspan="3" class="text-end fw-bold">TOTAL RECUPERADO HOY:</td>
+                        <td class="text-end pe-4 fw-bold">+ ${{ total_cobros }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    function confirmarAnulacion(event, id) {
+        event.preventDefault(); 
+
+        Swal.fire({
+            title: '¿Anular venta?',
+            text: "Se devolverá el stock y se cancelará el ingreso.",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, anular',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                window.location.href = "/anular/" + id + "/";
+            }
+        })
+    }
+</script>
+{% endblock %}

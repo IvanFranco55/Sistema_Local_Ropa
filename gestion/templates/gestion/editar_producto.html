@@ -1,0 +1,69 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-pencil-square"></i> Editar Producto</h4>
+                </div>
+                <div class="card-body p-4">
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Nombre del Producto</label>
+                            {{ form.nombre }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Talle</label>
+                                {{ form.talle }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Color</label>
+                                {{ form.color }}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Costo ($)</label>
+                                {{ form.precio_costo }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Precio Venta ($)</label>
+                                {{ form.precio_venta }}
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Stock Actual</label>
+                            {{ form.stock_actual }}
+                        </div>
+
+                        <div class="form-check form-switch mb-4">
+                            {{ form.activo }}
+                            <label class="form-check-label">Producto Activo (Visible para vender)</label>
+                        </div>
+
+                        <div class="form-check form-switch mb-3">
+                            {{ form.controlar_stock }}
+                            <label class="form-check-label">Controlar Stock (Si apagas esto, venderá aunque sea negativo)</label>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">Guardar Cambios</button>
+                            <a href="{% url 'stock' %}" class="btn btn-outline-secondary">Cancelar</a>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

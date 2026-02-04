@@ -1,0 +1,95 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-wallet2"></i> Gestión de Gastos</h2>
+        <div>
+            <a href="{% url 'balance_general' %}" class="btn btn-outline-secondary me-2">
+                <i class="bi bi-arrow-left"></i> Volver al Balance
+            </a>
+            <a href="{% url 'crear_gasto' %}" class="btn btn-danger">
+                <i class="bi bi-plus-lg"></i> Registrar Gasto
+            </a>
+        </div>
+    </div>
+
+    <div class="row align-items-center mb-3">
+        <div class="col-md-8">
+            <form method="GET" class="d-flex align-items-center gap-2">
+                <label class="fw-bold text-muted">Filtrar:</label>
+                
+                <select name="mes" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                    <option value="1" {% if mes_actual == 1 %}selected{% endif %}>Enero</option>
+                    <option value="2" {% if mes_actual == 2 %}selected{% endif %}>Febrero</option>
+                    <option value="3" {% if mes_actual == 3 %}selected{% endif %}>Marzo</option>
+                    <option value="4" {% if mes_actual == 4 %}selected{% endif %}>Abril</option>
+                    <option value="5" {% if mes_actual == 5 %}selected{% endif %}>Mayo</option>
+                    <option value="6" {% if mes_actual == 6 %}selected{% endif %}>Junio</option>
+                    <option value="7" {% if mes_actual == 7 %}selected{% endif %}>Julio</option>
+                    <option value="8" {% if mes_actual == 8 %}selected{% endif %}>Agosto</option>
+                    <option value="9" {% if mes_actual == 9 %}selected{% endif %}>Septiembre</option>
+                    <option value="10" {% if mes_actual == 10 %}selected{% endif %}>Octubre</option>
+                    <option value="11" {% if mes_actual == 11 %}selected{% endif %}>Noviembre</option>
+                    <option value="12" {% if mes_actual == 12 %}selected{% endif %}>Diciembre</option>
+                </select>
+
+                <input type="number" name="anio" class="form-control form-control-sm" style="width: 80px;" value="{{ anio_actual }}" onchange="this.form.submit()">
+            </form>
+        </div>
+
+        <div class="col-md-4 text-end">
+            <h5 class="mb-0">
+                Total Mes: <span class="badge bg-danger">${{ total_mes }}</span>
+            </h5>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Fecha</th>
+                        <th>Categoría</th>
+                        <th>Descripción</th>
+                        <th class="text-end">Monto</th>
+                        <th class="text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for gasto in gastos %}
+                    <tr>
+                        <td class="ps-4">{{ gasto.fecha|date:"d/m/Y" }}</td>
+                        <td>
+                            <span class="badge {% if gasto.categoria.es_fijo %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                {{ gasto.categoria.nombre }}
+                            </span>
+                        </td>
+                        <td>{{ gasto.descripcion }}</td>
+                        <td class="text-end fw-bold text-danger">$-{{ gasto.monto }}</td>
+                        <td class="text-center">
+                            <a href="{% url 'editar_gasto' gasto.id %}" class="btn btn-sm btn-outline-primary" title="Editar">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'eliminar_gasto' gasto.id %}" 
+                               class="btn btn-sm btn-outline-danger" 
+                               onclick="return confirm('¿Seguro que querés borrar este gasto?')"
+                               title="Eliminar">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">
+                            No hay gastos registrados.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

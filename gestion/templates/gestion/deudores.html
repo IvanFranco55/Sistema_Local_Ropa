@@ -1,0 +1,120 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-person-lines-fill"></i> Cuentas Corrientes</h2>
+        <span class="badge bg-warning text-dark fs-6">Solo se muestran deudas pendientes</span>
+    </div>
+
+    <div class="accordion shadow-sm" id="accordionDeudores">
+        
+        {% for c in clientes %}
+        <div class="accordion-item">
+            <h2 class="accordion-header" id="heading{{ forloop.counter }}">
+                <button class="accordion-button collapsed py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ forloop.counter }}" aria-expanded="false">
+                    <div class="d-flex justify-content-between w-100 align-items-center pe-3">
+                        
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center" style="width: 40px; height: 40px; font-weight: bold;">
+                                {{ c.nombre|slice:":1" }}
+                            </div>
+                            <span class="fs-5 fw-bold ms-2">{{ c.nombre }}</span>
+                            <span class="badge bg-secondary rounded-pill">{{ c.tickets|length }} tickets</span>
+                        </div>
+
+                        <div class="text-end">
+                            <small class="text-muted d-block" style="font-size: 0.8rem;">DEUDA TOTAL</small>
+                            <span class="text-danger fw-bold fs-5">${{ c.total_deuda }}</span>
+                        </div>
+                    </div>
+                </button>
+            </h2>
+
+            <div id="collapse{{ forloop.counter }}" class="accordion-collapse collapse" data-bs-parent="#accordionDeudores">
+                <div class="accordion-body bg-light">
+                    <table class="table table-sm table-bordered bg-white mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Fecha Compra</th>
+                                <th>Ticket #</th>
+                                <th>Total Orig.</th>
+                                <th>Pagado</th>
+                                <th>Saldo Pendiente</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in c.tickets %}
+                            <tr>
+                                <td>{{ ticket.fecha|date:"d/m/Y" }}</td>
+                                <td>
+                                    <a href="{% url 'historial' %}?q={{ ticket.id }}">#{{ ticket.id }}</a>
+                                </td>
+                                <td>${{ ticket.total }}</td>
+                                <td class="text-success">${{ ticket.monto_pagado }}</td>
+                                <td class="text-danger fw-bold">${{ ticket.saldo_pendiente }}</td>
+                                <td class="text-center" style="width: 150px;">
+                                    <button class="btn btn-outline-success btn-sm w-100" 
+                                            onclick="abrirModalPago({{ ticket.id }}, '{{ c.nombre }}', {{ ticket.saldo_pendiente }})">
+                                        <i class="bi bi-cash"></i> Cobrar este
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="alert alert-success text-center py-5">
+            <i class="bi bi-check-circle fs-1 d-block mb-3"></i>
+            <h4>¡No hay deudores!</h4>
+            <p>Nadie debe plata en este momento.</p>
+        </div>
+        {% endfor %}
+
+    </div>
+</div>
+
+<script>
+    async function abrirModalPago(id, cliente, deuda) {
+        const { value: monto } = await Swal.fire({
+            title: `Cobrar a ${cliente}`,
+            text: `Saldo de este ticket: $${deuda}`,
+            input: 'number',
+            inputLabel: 'Monto que entrega hoy',
+            inputPlaceholder: 'Ej: 2000',
+            showCancelButton: true,
+            confirmButtonText: 'Registrar Pago',
+            confirmButtonColor: '#198754'
+        });
+
+        if (monto) {
+            let form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '';
+            
+            let token = document.createElement('input');
+            token.type = 'hidden';
+            token.name = 'csrfmiddlewaretoken';
+            token.value = '{{ csrf_token }}';
+            
+            let inputId = document.createElement('input');
+            inputId.name = 'venta_id';
+            inputId.value = id;
+
+            let inputMonto = document.createElement('input');
+            inputMonto.name = 'monto';
+            inputMonto.value = monto;
+
+            form.appendChild(token);
+            form.appendChild(inputId);
+            form.appendChild(inputMonto);
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+</script>
+{% endblock %}
