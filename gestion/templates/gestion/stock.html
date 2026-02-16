@@ -3,18 +3,21 @@
 {% block content %}
 <div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="text-primary"><i class="bi bi-box-seam"></i> Inventario de Ferretería</h2>
-        <button class="btn btn-primary btn-lg shadow" data-bs-toggle="modal" data-bs-target="#modalProducto">
+        <h2 style="color: #d4af37; font-family: 'Playfair Display', serif;">
+            <i class="bi bi-gem"></i> Inventario de Ropa
+        </h2>
+        <button class="btn btn-lg shadow" data-bs-toggle="modal" data-bs-target="#modalProducto" 
+                style="background-color: #d4af37; color: black; font-weight: bold; border: none;">
             <i class="bi bi-plus-lg"></i> Nuevo Artículo
         </button>
     </div>
 
-    <div class="card p-3 mb-4 shadow-sm">
+    <div class="card p-3 mb-4 shadow-sm border-0">
         <form method="GET" class="row g-3">
             <div class="col-md-8">
                 <div class="input-group">
-                    <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
-                    <input type="text" name="q" class="form-control" placeholder="Buscar por nombre, código o categoría..." value="{{ busqueda|default:'' }}">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" name="q" class="form-control border-start-0" placeholder="Buscar prenda, código o talle..." value="{{ busqueda|default:'' }}">
                 </div>
             </div>
             <div class="col-md-2">
@@ -24,70 +27,63 @@
                 </div>
             </div>
             <div class="col-md-2 d-grid">
-                <button type="submit" class="btn btn-outline-secondary">Filtrar</button>
+                <button type="submit" class="btn btn-dark">Filtrar</button>
             </div>
         </form>
     </div>
 
-    <div class="card shadow-sm">
+    <div class="card shadow-sm border-0">
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
+                <thead class="table-dark" style="border-bottom: 2px solid #d4af37;">
                     <tr>
-                        <th>Artículo</th>
+                        <th>Prenda</th>
                         <th>Categoría</th>
-                        <th>Unidad</th>
-                        <th>Costo / Venta</th>
+                        <th>Talle</th>
+                        <th>Precio Venta</th>
                         <th>Stock Actual</th>
-                        <th>Acciones</th>
+                        <th class="text-center">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for p in productos %}
                     <tr class="{% if p.bajo_stock %}table-warning{% endif %} {% if not p.activo %}table-secondary opacity-50{% endif %}">
                         <td>
-                            <div class="fw-bold">{{ p.nombre }}</div>
-                            <small class="text-muted font-monospace"><i class="bi bi-upc"></i> {{ p.codigo_barras|default:"Sin Código" }}</small>
-                            {% if p.es_servicio %}<span class="badge bg-success ms-1">Servicio</span>{% endif %}
+                            <div class="fw-bold text-dark">{{ p.nombre }}</div>
+                            <small class="text-muted"><i class="bi bi-upc"></i> {{ p.codigo_barras|default:"Sin Código" }}</small>
                             {% if not p.activo %}<span class="badge bg-danger ms-1">INACTIVO</span>{% endif %}
                         </td>
                         <td>
-                            {% if p.categoria %}
-                                <span class="badge bg-info text-dark">{{ p.categoria.nombre }}</span>
-                            {% else %}
-                                <span class="text-muted">-</span>
-                            {% endif %}
+                            <span class="badge rounded-pill bg-light text-dark border">{{ p.categoria.nombre|default:"-" }}</span>
                         </td>
-                        <td>{{ p.get_unidad_medida_display }}</td>
+                        <td class="fw-bold">{{ p.talle }}</td>
                         <td>
-                            <div class="small text-muted">Costo: ${{ p.precio_costo }}</div>
-                            <div class="fw-bold text-success">Venta: ${{ p.precio_venta }}</div>
+                            <div class="fw-bold text-success" style="font-size: 1.1rem;">${{ p.precio_venta }}</div>
+                            <small class="text-muted">Costo: ${{ p.precio_costo }}</small>
                         </td>
                         <td>
-                            {% if p.es_servicio %}
-                                <i class="bi bi-infinity text-primary" title="Servicio ilimitado"></i>
-                            {% else %}
-                                <span class="fs-5 {% if p.bajo_stock %}text-danger fw-bold{% endif %}">
-                                    {{ p.stock_actual }}
-                                </span>
-                                <small class="text-muted d-block">Mín: {{ p.stock_minimo }}</small>
-                            {% endif %}
+                            <span class="fs-5 {% if p.bajo_stock %}text-danger fw-bold{% endif %}">
+                                {{ p.stock_actual }}
+                            </span>
+                            <small class="text-muted d-block">Mín: {{ p.stock_minimo }}</small>
                         </td>
-                        <td>
-                            <a href="{% url 'editar_producto' p.id %}" class="btn btn-sm btn-outline-primary" title="Editar">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-                            <a href="{% url 'eliminar_producto' p.id %}" class="btn btn-sm btn-outline-danger" 
-                               onclick="return confirm('¿Seguro que deseas eliminar {{ p.nombre }}? Si tiene ventas, solo se desactivará.')" title="Eliminar">
-                                <i class="bi bi-trash"></i>
-                            </a>
+                        <td class="text-center">
+                            <div class="btn-group shadow-sm" style="border-radius: 8px; overflow: hidden;">
+                                <a href="{% url 'editar_producto' p.id %}" class="btn btn-sm btn-light border-end" title="Editar">
+                                    <i class="bi bi-pencil text-dark"></i>
+                                </a>
+                                <button type="button" class="btn btn-sm btn-light" 
+                                        onclick="confirmarBorrado('{{ p.id }}', '{{ p.nombre|escapejs }}')" title="Eliminar">
+                                    <i class="bi bi-trash text-danger"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
                         <td colspan="6" class="text-center py-5 text-muted">
-                            <i class="bi bi-box display-1"></i>
-                            <p class="mt-3">No se encontraron productos.</p>
+                            <i class="bi bi-bag-x display-1"></i>
+                            <p class="mt-3">No hay prendas en el inventario.</p>
                         </td>
                     </tr>
                     {% endfor %}
@@ -99,14 +95,14 @@
 
 <div class="modal fade" id="modalProducto" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary text-white">
-                <h5 class="modal-title">Nuevo Artículo</h5>
+        <div class="modal-content border-0">
+            <div class="modal-header bg-dark text-white" style="border-bottom: 3px solid #d4af37;">
+                <h5 class="modal-title" style="color: #d4af37;"><i class="bi bi-plus-circle"></i> Nueva Prenda</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <form method="POST">
                 {% csrf_token %}
-                <div class="modal-body">
+                <div class="modal-body p-4">
                     <div class="row g-3">
                         <div class="col-md-8">
                             <label class="form-label fw-bold">Nombre del Producto</label>
@@ -116,17 +112,19 @@
                             <label class="form-label fw-bold">Código de Barras</label>
                             {{ form.codigo_barras }}
                         </div>
-
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Categoría</label>
-                            {{ form.categoria }}
+                            <div class="input-group">
+                                {{ form.categoria }}
+                                <a href="{% url 'nueva_categoria' %}" class="btn btn-outline-dark">
+                                    <i class="bi bi-plus-lg" style="color: #d4af37;"></i>
+                                </a>
+                            </div>
                         </div>
-
-                        <div class="col-md-6 bloque-stock">
-                            <label class="form-label fw-bold">Unidad de Medida</label>
-                            {{ form.unidad_medida }}
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-primary">Talle</label>
+                            {{ form.talle }}
                         </div>
-
                         <div class="col-md-6">
                             <label class="form-label text-muted">Precio Costo</label>
                             <div class="input-group">
@@ -135,68 +133,40 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-bold text-success">Precio Venta</label>
+                            <label class="form-label fw-bold text-dark">Precio Venta</label>
                             <div class="input-group">
-                                <span class="input-group-text">$</span>
+                                <span class="input-group-text bg-dark text-white">$</span>
                                 {{ form.precio_venta }}
                             </div>
                         </div>
-
                         <hr>
-
-                        <div class="col-md-4 bloque-stock">
+                        <div class="col-md-4">
                             <label class="form-label fw-bold">Stock Actual</label>
                             {{ form.stock_actual }}
                         </div>
-
-                        <div class="col-md-4 bloque-stock">
+                        <div class="col-md-4">
                             <label class="form-label text-danger">Stock Mínimo (Alerta)</label>
                             {{ form.stock_minimo }}
                         </div>
-                        
                         <div class="col-md-4">
-                            <div class="border p-3 rounded bg-light h-100">
-                                
-                                <div class="form-check form-switch mb-3">
+                            <div class="border p-3 rounded bg-light">
+                                <div class="form-check form-switch mb-2">
                                     {{ form.activo }}
-                                    <label class="form-check-label fw-bold text-dark">
-                                        Habilitar Producto
-                                    </label>
-                                    <small class="text-muted d-block lh-1" style="font-size: 0.75rem;">
-                                        Si está apagado, no aparecerá en la Caja.
-                                    </small>
+                                    <label class="form-check-label fw-bold">Habilitar</label>
                                 </div>
-
-                                <hr class="my-2">
-
-                                <div class="form-check form-switch mb-3 bloque-stock">
-                                    {{ form.controlar_stock }}
-                                    <label class="form-check-label fw-bold text-dark">
-                                        ¿Restar Stock?
-                                    </label>
-                                    <small class="text-muted d-block lh-1" style="font-size: 0.75rem;">
-                                        Descuenta inventario al vender.
-                                    </small>
-                                </div>
-
                                 <div class="form-check form-switch">
-                                    {{ form.es_servicio }}
-                                    <label class="form-check-label fw-bold text-primary">
-                                        Es un Servicio
-                                    </label>
-                                    <small class="text-muted d-block lh-1" style="font-size: 0.75rem;">
-                                        Ej: Flete, Copias. (Stock Infinito).
-                                    </small>
+                                    {{ form.controlar_stock }}
+                                    <label class="form-check-label fw-bold">Restar Stock</label>
                                 </div>
-                                
                             </div>
                         </div>
-
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary">Guardar Producto</button>
+                    <button type="submit" class="btn px-4" style="background-color: #d4af37; color: black; font-weight: bold;">
+                        GUARDAR PRENDA
+                    </button>
                 </div>
             </form>
         </div>
@@ -204,27 +174,24 @@
 </div>
 
 <script>
-    document.addEventListener("DOMContentLoaded", function() {
-        // Buscamos el checkbox de servicio por ID o por nombre si el ID falla
-        const switchServicio = document.getElementById('checkServicio') || document.querySelector('[name="es_servicio"]');
-        const bloquesOcultables = document.querySelectorAll('.bloque-stock');
-        
-        function actualizarVista() {
-            if (switchServicio && switchServicio.checked) {
-                // Si es servicio, ocultamos los campos de stock y unidad
-                bloquesOcultables.forEach(bloque => bloque.style.display = 'none');
-            } else {
-                // Si es producto normal, los mostramos
-                bloquesOcultables.forEach(bloque => bloque.style.display = 'block');
-            }
+function confirmarBorrado(id, nombre) {
+    Swal.fire({
+        title: '¿Estás seguro?',
+        text: `Estás por eliminar definitivamente la prenda: ${nombre}. Esta acción no se puede deshacer.`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#b02a37',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        reverseButtons: true
+    }).then((result) => {
+        if (result.isConfirmed) {
+            // Redirige a la URL de eliminación
+            window.location.href = `/eliminar-producto/${id}/`;
         }
-
-        if (switchServicio) {
-            // Escuchar el click
-            switchServicio.addEventListener('change', actualizarVista);
-            // Ejecutar al cargar
-            actualizarVista();
-        }
-    });
+    })
+}
 </script>
+
 {% endblock %}

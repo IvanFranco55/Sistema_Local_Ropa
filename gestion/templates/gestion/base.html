@@ -3,45 +3,102 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema Ferretería</title>
+    
+    {% if config_local.logo %}
+        <link rel="icon" type="image/png" href="{{ config_local.logo.url }}">
+    {% else %}
+        <link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/9638/9638641.png">
+    {% endif %}
+
+    <title>{{ config_local.nombre_local|default:"Premium Fashion" }} | Sistema de Gestión</title>
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
     
     <style>
-        /* --- ESTILO FERRETERÍA (NARANJA) --- */
-        :root {
-            --color-ferreteria: #ff6600; /* Naranja Mecánico */
-            --color-ferreteria-dark: #cc5200;
+        :root { --gold: #d4af37; --gold-hover: #aa8a2e; --black-matte: #1a1a1a; --dark-bg: #0f0f0f; }
+        body { background-color: #f4f4f4; font-family: 'Poppins', sans-serif; color: #333; }
+
+        /* NAVBAR ESTILO BOUTIQUE */
+        .navbar-premium {
+            background-color: var(--dark-bg) !important;
+            border-bottom: 3px solid var(--gold);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            padding: 0.8rem 1rem;
         }
 
-        body { background-color: #f4f6f9; }
-        
-        /* Navbar Naranja */
-        .navbar-ferreteria {
-            background-color: var(--color-ferreteria) !important;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        .navbar-brand { 
+            font-family: 'Playfair Display', serif;
+            font-weight: 700; 
+            letter-spacing: 2px; 
+            color: var(--gold) !important;
+            text-transform: uppercase;
         }
-        .navbar-brand { font-weight: 900; letter-spacing: 1px; text-transform: uppercase; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); }
 
-        /* Reemplazamos el color Primary de Bootstrap por Naranja */
-        .btn-primary { background-color: var(--color-ferreteria); border-color: var(--color-ferreteria-dark); }
-        .btn-primary:hover { background-color: var(--color-ferreteria-dark); border-color: #a34100; }
-        .text-primary { color: var(--color-ferreteria) !important; }
-        .bg-primary { background-color: var(--color-ferreteria) !important; }
-        .border-primary { border-color: var(--color-ferreteria) !important; }
-        
-        /* Cards */
-        .card { border: none; shadow-sm: 0 4px 6px rgba(0,0,0,0.05); }
+        /* ESTILOS NUEVOS PARA EL LOGO CARGABLE */
+        .logo-container {
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        .logo-img {
+            height: 40px;
+            width: auto;
+            margin-right: 12px;
+            border-radius: 5px;
+            transition: 0.3s;
+        }
+        .logo-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 40px; height: 40px;
+            background: rgba(0,0,0,0.6);
+            color: var(--gold);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: 0.3s;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        .logo-container:hover .logo-overlay { opacity: 1; }
+        .logo-container:hover .logo-img { filter: blur(1px); }
+
+        .nav-link { color: #ffffff !important; font-weight: 400; margin: 0 10px; transition: 0.3s; text-transform: uppercase; font-size: 0.9rem; letter-spacing: 1px; }
+        .nav-link:hover { color: var(--gold) !important; transform: translateY(-2px); }
+        .nav-link.active { color: var(--gold) !important; font-weight: 600; border-bottom: 2px solid var(--gold); }
+        .btn-gold { background-color: var(--gold) !important; color: var(--dark-bg) !important; font-weight: 600; border: none; }
+        .btn-gold:hover { background-color: var(--gold-hover) !important; color: white !important; }
+        .card { border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .dropdown-menu { background-color: var(--black-matte); border: 1px solid var(--gold); margin-top: 10px; }
+        .dropdown-item { color: white; padding: 10px 20px; }
+        .dropdown-item:hover { background-color: var(--gold); color: black; }
+        .swal2-popup { font-family: 'Poppins', sans-serif !important; border-radius: 15px !important; }
     </style>
 </head>
 <body>
 
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-ferreteria mb-4">
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-premium sticky-top mb-4">
         <div class="container-fluid">
-            <a class="navbar-brand" href="{% url 'vender' %}">
-                <i class="bi bi-tools"></i> FERRETERÍA
-            </a>
+            <div class="navbar-brand d-flex align-items-center">
+                <div class="logo-container" onclick="document.getElementById('input-logo-express').click();" title="Click para cambiar logo">
+                    {% if config_local.logo %}
+                        <img src="{{ config_local.logo.url }}" alt="Logo" class="logo-img">
+                        <div class="logo-overlay"><i class="bi bi-camera"></i></div>
+                    {% else %}
+                        <div class="logo-img d-flex align-items-center justify-content-center border border-warning" style="width: 40px;">
+                            <i class="bi bi-camera text-gold"></i>
+                        </div>
+                    {% endif %}
+                </div>
+                <input type="file" id="input-logo-express" style="display: none;" accept="image/*" onchange="subirLogoAjax(this)">
+                
+                <a href="{% url 'vender' %}" class="text-decoration-none" style="color: inherit;">
+                    <span>{{ config_local.nombre_local|default:"LOCAL ROPA"|upper }}</span>
+                </a>
+            </div>
             
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -50,40 +107,47 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item">
-                        <a class="nav-link active fw-bold" href="{% url 'vender' %}"><i class="bi bi-cart"></i> CAJA</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'vender' %}active{% endif %}" href="{% url 'vender' %}">
+                            <i class="bi bi-cash-stack"></i> Vender
+                        </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'stock' %}">Stock</a>
+                        <a class="nav-link {% if request.resolver_match.url_name == 'stock' %}active{% endif %}" href="{% url 'stock' %}">
+                            <i class="bi bi-box-seam"></i> Inventario
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'lista_clientes' %}active{% endif %}" href="{% url 'lista_clientes' %}">
+                            <i class="bi bi-people"></i> Clientes
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'historial' %}active{% endif %}" href="{% url 'historial' %}">
+                            <i class="bi bi-journal-text"></i> Historial
+                        </a>
                     </li>
                     
                     {% if user.is_superuser %}
                     <li class="nav-item">
-                        <a class="nav-link text-white" href="{% url 'balance_general' %}">
-                            <i class="bi bi-graph-up-arrow"></i> Finanzas
+                        <a class="nav-link" href="{% url 'balance_general' %}" style="color: var(--gold) !important; font-weight: 600;">
+                            <i class="bi bi-graph-up"></i> Finanzas
                         </a>
                     </li>
                     {% endif %}
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'deudores' %}">
-                            <i class="bi bi-people-fill"></i> Ctas. Corrientes
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="{% url 'historial' %}">Movimientos Hoy</a>
-                    </li>
                 </ul>
 
                 <ul class="navbar-nav ms-auto">
                     {% if user.is_authenticated %}
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-person-circle"></i> {{ user.username|title }}
+                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" 
+                               style="border: 1px solid var(--gold); border-radius: 25px; padding: 5px 20px;">
+                                <i class="bi bi-person-circle text-gold"></i> {{ user.username|title }}
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end shadow">
+                                <li><a class="dropdown-item" href="/admin/"><i class="bi bi-gear"></i> Panel Admin</a></li>
+                                <li><hr class="dropdown-divider bg-secondary"></li>
                                 <li>
-                                    <form action="{% url 'logout' %}" method="post">
+                                    <form action="{% url 'logout' %}" method="post" class="m-0">
                                         {% csrf_token %}
                                         <button type="submit" class="dropdown-item text-danger">
                                             <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
@@ -92,10 +156,6 @@
                                 </li>
                             </ul>
                         </li>
-                    {% else %}
-                        <li class="nav-item">
-                            <a class="nav-link" href="{% url 'login' %}">Iniciar Sesión</a>
-                        </li>
                     {% endif %}
                 </ul>
             </div>
@@ -103,29 +163,58 @@
     </nav>
 
     {% if messages %}
-        <script>
-            document.addEventListener("DOMContentLoaded", function() {
-                {% for message in messages %}
-                    Swal.fire({
-                        title: "{% if message.tags == 'success' %}¡Excelente!{% else %}Atención{% endif %}",
-                        text: "{{ message }}",
-                        icon: "{{ message.tags }}", confirmButtonText: 'Aceptar',
-                        confirmButtonColor: '#ff6600',
-                        timer: 3000, 
-                        timerProgressBar: true
-                    });
-                {% endfor %}
-            });
-        </script>
-    {% endif %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            {% for message in messages %}
+                Swal.fire({
+                    title: "{% if message.tags == 'success' %}¡Excelente!{% else %}Aviso{% endif %}",
+                    html: `{{ message|safe }}`, // El |safe limpia los caracteres raros
+                    icon: "{{ message.tags }}", 
+                    confirmButtonColor: '#d4af37'
+                });
+            {% endfor %}
+        });
+    </script>
+{% endif %}
     
-    <div class="container-fluid">
-        {% block content %}
-        {% endblock %}
+    <div class="container-fluid px-4 pb-5">
+        {% block content %}{% endblock %}
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+    <script>
+    function subirLogoAjax(input) {
+        if (input.files && input.files[0]) {
+            let formData = new FormData();
+            formData.append('logo', input.files[0]);
+            formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+            // Mostramos un cargando...
+            Swal.fire({
+                title: 'Subiendo logo...',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading() }
+            });
+
+            fetch('{% url "actualizar_logo_ajax" %}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    location.reload(); 
+                } else {
+                    Swal.fire('Error', 'No se pudo subir la imagen', 'error');
+                }
+            })
+            .catch(err => {
+                Swal.fire('Error', 'Error de conexión', 'error');
+            });
+        }
+    }
+    </script>
 </body>
 </html>

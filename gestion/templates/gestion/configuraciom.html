@@ -1,0 +1,38 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow border-0">
+                <div class="card-header bg-dark text-white p-3" style="border-bottom: 3px solid #d4af37;">
+                    <h4 class="mb-0" style="color: #d4af37;"><i class="bi bi-palette"></i> Personalizar Mi Marca</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <div class="mb-4 text-center">
+                            <label class="form-label d-block fw-bold">Logo del Negocio</label>
+                            {% if config.logo %}
+                                <img src="{{ config.logo.url }}" class="img-thumbnail mb-3" style="max-height: 120px;">
+                            {% endif %}
+                            <input type="file" name="logo" class="form-control" accept="image/*">
+                            <small class="text-muted">Se recomienda imagen cuadrada con fondo transparente.</small>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Nombre del Local</label>
+                            <input type="text" name="nombre_local" class="form-control" value="{{ config.nombre_local }}" required>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-gold py-2">ACTUALIZAR MARCA</button>
+                            <a href="{% url 'vender' %}" class="btn btn-outline-secondary">Volver</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

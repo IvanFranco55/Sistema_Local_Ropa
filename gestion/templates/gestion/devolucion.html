@@ -1,0 +1,58 @@
+{% extends 'gestion/base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow border-0">
+                <div class="card-header bg-dark text-white" style="border-bottom: 3px solid #d4af37;">
+                    <h4 class="mb-0" style="color: #d4af37;">
+                        <i class="bi bi-arrow-counterclockwise"></i> Gestión de Devolución
+                    </h4>
+                </div>
+                <div class="card-body p-4 bg-white">
+                    <p class="text-muted mb-4">Usa esta pantalla para reingresar prendas al inventario rápidamente.</p>
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Prenda que regresa</label>
+                            <select name="producto_id" class="form-select form-select-lg border-dark" required>
+                                <option value="" selected disabled>Seleccioná el artículo...</option>
+                                {% for p in productos %}
+                                <option value="{{ p.id }}">{{ p.nombre }} - Talle: {{ p.talle }} (Stock actual: {{ p.stock_actual }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Cantidad</label>
+                                <input type="number" name="cantidad" class="form-control" value="1" min="1" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">¿Cómo se resuelve?</label>
+                                <select name="tipo" class="form-select">
+                                    <option value="cambio">Solo reingreso de Stock</option>
+                                    <option value="efectivo">Devolver plata (Resta de Caja)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-lg shadow" 
+                                    style="background-color: #d4af37; color: black; font-weight: bold; border: none;">
+                                CONFIRMAR DEVOLUCIÓN
+                            </button>
+                            <a href="{% url 'vender' %}" class="btn btn-outline-secondary">
+                                Cancelar y volver
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

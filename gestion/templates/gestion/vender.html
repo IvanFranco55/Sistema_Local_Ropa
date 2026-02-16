@@ -2,109 +2,128 @@
 
 {% block content %}
 <style>
-    .card-venta { height: 85vh; display: flex; flex-direction: column; }
-    .lista-productos { flex-grow: 1; overflow-y: auto; background: white; border: 1px solid #eee; }
-    .total-gigante { font-size: 3.5rem; font-weight: 800; color: #198754; text-align: right; }
-    .item-carrito { border-bottom: 1px solid #eee; padding: 10px; }
-    .badge-unidad { font-size: 0.8em; background-color: #6c757d; }
+    :root { --gold: #d4af37; --black: #1a1a1a; --red-premium: #b02a37; }
+    .card-pos { height: 85vh; border: none; background: #fff; border-radius: 15px; }
+    .search-huge { 
+        font-size: 1.5rem; border: 2px solid var(--black); border-radius: 50px !important;
+        padding-left: 25px; transition: 0.3s;
+    }
+    .search-huge:focus { border-color: var(--gold); box-shadow: 0 0 15px rgba(212, 175, 55, 0.3); }
+    .total-display { font-size: 3.5rem; font-weight: 900; color: var(--black); }
+    
+    /* Botones con estilo unificado */
+    .btn-gold { background: var(--gold); color: black; font-weight: bold; border: none; transition: 0.3s; }
+    .btn-gold:hover { background: #b8962d; transform: scale(1.02); color: black; }
+    
+    .btn-red { background: var(--red-premium); color: white; font-weight: bold; border: none; transition: 0.3s; }
+    .btn-red:hover { background: #8a212b; transform: scale(1.02); color: white; }
+
+    .carrito-scroll { flex-grow: 1; overflow-y: auto; padding: 15px; border-radius: 10px; background: #fdfdfd; border: 1px solid #eee; }
+    .item-ropa { border-left: 4px solid var(--gold); margin-bottom: 10px; background: white; }
+    
+    #sugerencias-clientes { 
+        z-index: 2000; 
+        border: 1px solid var(--gold); 
+        background: white;
+        max-height: 200px;
+        overflow-y: auto;
+    }
+    .cliente-item { color: #333 !important; cursor: pointer; }
+    .cliente-item:hover { background-color: #f8f9fa; }
 </style>
 
-<div class="row">
-    
-    <div class="col-md-7">
-        <div class="card p-3 h-100 shadow-sm">
-            
-            <div class="input-group mb-3">
-                <span class="input-group-text bg-primary text-white"><i class="bi bi-upc-scan"></i></span>
-                <input type="text" id="buscador" class="form-control form-control-lg" 
-                       placeholder="Escanear código o escribir nombre..." 
-                       onkeyup="filtrarProductos()" autofocus>
-            </div>
-            
-            <div class="table-responsive flex-grow-1">
-                <table class="table table-hover align-middle" id="tablaProductos">
-                    <thead class="table-light sticky-top">
-                        <tr>
-                            <th>Producto / Código</th>
-                            <th>Stock</th>
-                            <th>Precio</th>
-                            <th class="text-end">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in productos %}
-                        <tr class="producto-row" data-search="{{ p.nombre|lower }} {{ p.codigo_barras|default:'' }}">
-                            <td>
-                                <div class="fw-bold text-dark">{{ p.nombre }}</div>
-                                <div class="small text-muted">
-                                    <i class="bi bi-upc"></i> {{ p.codigo_barras|default:"--" }} 
-                                    <span class="badge badge-unidad ms-1">{{ p.get_unidad_medida_display }}</span>
-                                    {% if p.categoria %}<span class="badge bg-info text-dark ms-1">{{ p.categoria.nombre }}</span>{% endif %}
-                                </div>
-                            </td>
-                            
-                            <td>
-                                {% if p.es_servicio %}
-                                    <span class="badge bg-success">Servicio</span>
-                                {% else %}
-                                    {% if p.bajo_stock %}
-                                        <span class="text-danger fw-bold"><i class="bi bi-exclamation-circle"></i> {{ p.stock_actual }}</span>
-                                    {% else %}
-                                        <span class="text-dark">{{ p.stock_actual }}</span>
-                                    {% endif %}
-                                {% endif %}
-                            </td>
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card card-pos p-4 shadow">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2 style="font-family: 'Playfair Display', serif; font-weight: 700;">
+                        <i class="bi bi-bag-heart text-warning"></i> Punto de Venta
+                    </h2>
+                    <a href="{% url 'devolucion_rapida' %}" class="btn btn-outline-dark fw-bold px-4 rounded-pill">
+                        <i class="bi bi-arrow-counterclockwise text-danger"></i> DEVOLUCIÓN RÁPIDA
+                    </a>
+                </div>
 
-                            <td class="text-success fw-bold fs-5">${{ p.precio_venta }}</td>
-                            
-                            <td class="text-end">
-                                <button class="btn btn-outline-primary btn-sm rounded-pill px-3" 
-                                    onclick="agregarProducto(
-                                        '{{ p.id }}', 
-                                        '{{ p.nombre|escapejs }}', 
-                                        '{{ p.precio_venta }}', 
-                                        '{{ p.unidad_medida }}', 
-                                        '{{ p.stock_actual|stringformat:'f' }}', 
-                                        '{{ p.es_servicio }}'
-                                    )">
-                                    <i class="bi bi-cart-plus"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr><td colspan="4" class="text-center p-4">No hay productos cargados.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                <div class="input-group mb-4 shadow-sm rounded-pill">
+                    <span class="input-group-text bg-white border-end-0 rounded-start-pill px-3">
+                        <i class="bi bi-search fs-4"></i>
+                    </span>
+                    <input type="text" id="buscador-ropa" class="form-control search-huge border-start-0 rounded-end-pill" 
+                           placeholder="Buscá una prenda (ej: pollera, remera...)" autofocus>
+                </div>
+
+                <div class="carrito-scroll">
+                    <div id="carrito-vacio" class="text-center mt-5 text-muted">
+                        <i class="bi bi-cart-x display-1"></i>
+                        <p class="fs-4">El carrito está vacío</p>
+                    </div>
+                    <div id="carrito-lista"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card card-pos p-4 shadow bg-dark text-white">
+                <h4 class="text-center text-uppercase mb-4" style="color: var(--gold);">Finalizar Operación</h4>
+                
+                <div class="mb-4 position-relative">
+                    <label class="form-label text-gold fw-bold">Cliente</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-white"><i class="bi bi-person"></i></span>
+                        <input type="text" id="buscar-cliente-input" class="form-control bg-dark text-white border-secondary" 
+                               placeholder="Buscar cliente (ej: Abril)..." autocomplete="off">
+                        <a href="{% url 'lista_clientes' %}" class="btn btn-outline-warning">
+                            <i class="bi bi-person-plus"></i>
+                        </a>
+                    </div>
+                    <div id="sugerencias-clientes" class="list-group position-absolute w-100 shadow d-none"></div>
+                    <input type="hidden" id="cliente-id-seleccionado">
+                </div>
+
+                <div class="text-center mb-4 border-top border-secondary pt-3">
+                    <span class="text-muted d-block fs-6">TOTAL ESTIMADO</span>
+                    <div class="total-display text-white">$<span id="total-monto">0</span></div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label text-gold fw-bold">Método de Pago</label>
+                    <select id="metodo-pago" class="form-select bg-dark text-white border-secondary">
+                        <option value="Efectivo">Efectivo 💵</option>
+                        <option value="Transferencia">Transferencia 📱</option>
+                        <option value="Tarjeta Débito">Tarjeta Débito 💳 (+15%)</option>
+                        <option value="Tarjeta Crédito">Tarjeta Crédito 💳 (+15%)</option>
+                        <option value="Cuenta Corriente">Cuenta Corriente (Fiado) 📒</option>
+                    </select>
+                </div>
+
+                <div class="mt-auto">
+                    <button class="btn btn-gold w-100 py-3 mb-3 shadow" onclick="confirmarVenta()">
+                        <i class="bi bi-check-circle"></i> CONFIRMAR VENTA
+                    </button>
+                    
+                    <button class="btn btn-outline-warning w-100 py-3 fw-bold mb-3" onclick="confirmarConsignacion()">
+                        <i class="bi bi-door-open"></i> ENTREGAR PARA PROBAR
+                    </button>
+
+                    <button class="btn btn-red w-100 py-2 shadow-sm" onclick="vaciarTodo()">
+                        <i class="bi bi-trash3"></i> LIMPIAR CARRITO
+                    </button>
+                </div>
             </div>
         </div>
     </div>
+</div>
 
-    <div class="col-md-5">
-        <div class="card card-venta p-3 bg-light shadow">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <h4 class="m-0 text-primary"><i class="bi bi-cart4"></i> Venta Actual</h4>
-                <button class="btn btn-sm btn-danger" onclick="vaciarCarrito()">
-                    <i class="bi bi-trash"></i>
-                </button>
+<div class="modal fade" id="modalResultados" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0">
+            <div class="modal-header bg-dark text-white" style="border-bottom: 3px solid var(--gold);">
+                <h5 class="modal-title">Seleccionar Talle</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-
-            <div class="lista-productos p-2 rounded mb-3 shadow-inset" id="carrito-contenedor">
-                <div class="text-center text-muted mt-5 pt-5">
-                    <i class="bi bi-basket display-4"></i>
-                    <p class="mt-2">Escanea un producto para empezar</p>
-                </div>
-            </div>
-
-            <div class="bg-white p-3 rounded shadow-sm border">
-                <div class="d-flex justify-content-between align-items-end mb-2">
-                    <span class="h5 text-muted mb-2">TOTAL:</span>
-                    <div class="total-gigante" id="total-display">$0.00</div>
-                </div>
-                
-                <button class="btn btn-success w-100 btn-lg py-3 fw-bold shadow" onclick="cobrar()">
-                    <i class="bi bi-cash-coin"></i> COBRAR (F2)
-                </button>
+            <div class="modal-body p-0">
+                <div class="list-group list-group-flush" id="lista-resultados-ropa"></div>
             </div>
         </div>
     </div>
@@ -112,220 +131,205 @@
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    let carrito = []; 
+    let carrito = [];
     let total = 0;
 
-    // --- 1. AGREGAR PRODUCTO (Modificado para Ferretería) ---
-    async function agregarProducto(id, nombre, precio, unidad, stock, esServicio) {
-        precio = parseFloat(precio.replace(',', '.'));
-        stock = parseFloat(stock);
-        esServicio = (esServicio === 'True');
-
-        // Definir cantidad inicial
-        let cantidadAAgregar = 1;
-
-        // Si es a granel (Kilos, Metros, Litros), preguntamos cuánto quiere
-        if (['KG', 'M', 'L', 'M3'].includes(unidad)) {
-            const { value: qty } = await Swal.fire({
-                title: `¿Cuántos ${unidad} de ${nombre}?`,
-                input: 'number',
-                inputAttributes: { step: '0.01', min: '0.01' },
-                inputValue: 1,
-                showCancelButton: true
-            });
-            if (!qty) return; // Canceló
-            cantidadAAgregar = parseFloat(qty);
-        }
-
-        // Validar Stock (Solo si no es servicio)
-        let itemEnCarrito = carrito.find(item => item.id === id);
-        let cantidadActualEnCarrito = itemEnCarrito ? itemEnCarrito.cantidad : 0;
-
-        if (!esServicio && (cantidadActualEnCarrito + cantidadAAgregar > stock)) {
-            const Toast = Swal.mixin({toast: true, position: 'top-end', showConfirmButton: false, timer: 2000});
-            Toast.fire({icon: 'error', title: '¡Stock insuficiente!'});
-            return;
-        }
-
-        // Agregar o Actualizar
-        if (itemEnCarrito) {
-            itemEnCarrito.cantidad += cantidadAAgregar;
-            itemEnCarrito.subtotal = itemEnCarrito.cantidad * precio;
-        } else {
-            carrito.push({
-                id: id,
-                nombre: nombre,
-                precio: precio,
-                cantidad: cantidadAAgregar,
-                unidad: unidad,
-                subtotal: precio * cantidadAAgregar
-            });
-        }
-        
-        actualizarVistaCarrito();
-        
-        // Foco de vuelta al buscador para seguir escaneando
-        document.getElementById('buscador').focus();
-        document.getElementById('buscador').value = '';
-        filtrarProductos(); // Resetear filtro
-    }
-
-    // --- 2. RENDERIZAR CARRITO ---
-    function actualizarVistaCarrito() {
-        const contenedor = document.getElementById('carrito-contenedor');
-        const totalDisplay = document.getElementById('total-display');
-        
-        contenedor.innerHTML = ''; 
-        total = 0;
-
-        if (carrito.length === 0) {
-            contenedor.innerHTML = '<div class="text-center text-muted mt-5 pt-5"><i class="bi bi-basket display-4"></i><p>Carrito vacío</p></div>';
-            totalDisplay.innerText = '$0.00';
-            return;
-        }
-
-        carrito.forEach((item, index) => {
-            total += item.subtotal;
-            
-            // Icono según unidad
-            let icono = 'bi-box-seam';
-            if(item.unidad === 'KG') icono = 'bi-speedometer2'; // balanza
-            if(item.unidad === 'M') icono = 'bi-rulers'; // regla
-
-            let html = `
-                <div class="item-carrito d-flex justify-content-between align-items-center animate__animated animate__fadeInLeft">
-                    <div style="flex: 1;">
-                        <div class="fw-bold text-dark">${item.nombre}</div>
-                        <div class="text-muted small">
-                            <i class="bi ${icono}"></i> 
-                            <span class="fw-bold text-primary">${item.cantidad} ${item.unidad}</span> 
-                            x $${item.precio}
-                        </div>
-                    </div>
-                    <div class="text-end">
-                        <div class="fw-bold text-success fs-5">$${item.subtotal.toFixed(2)}</div>
-                        <button class="btn btn-sm text-danger p-0" onclick="eliminarItem(${index})"><small>Eliminar</small></button>
-                    </div>
-                </div>
-            `;
-            contenedor.innerHTML += html;
-        });
-
-        totalDisplay.innerText = '$' + total.toFixed(2);
-    }
-
-    function eliminarItem(index) {
-        carrito.splice(index, 1);
-        actualizarVistaCarrito();
-    }
-
-    function vaciarCarrito() {
-        if(carrito.length > 0) {
-            carrito = [];
-            actualizarVistaCarrito();
-        }
-    }
-
-    // --- 3. BUSCADOR INTELIGENTE (Nombre y Barras) ---
-    function filtrarProductos() {
-        let input = document.getElementById('buscador').value.toLowerCase();
-        let filas = document.getElementsByClassName('producto-row');
-
-        // Si es un escaneo de código de barras (generalmente terminan con Enter rápido)
-        // intentamos buscar coincidencia exacta primero
-        let coincidenciaExacta = null;
-
-        for (let i = 0; i < filas.length; i++) {
-            let dataSearch = filas[i].getAttribute('data-search');
-            
-            if (dataSearch.includes(input)) {
-                filas[i].style.display = "";
-            } else {
-                filas[i].style.display = "none";
-            }
-        }
-    }
-
-    // --- 4. COBRAR (Igual que antes pero adaptado) ---
-    async function cobrar() {
-        if (carrito.length === 0) { Swal.fire('Error', 'Carrito vacío', 'warning'); return; }
-
-        const { value: metodo } = await Swal.fire({
-            title: 'Finalizar Venta',
-            input: 'select',
-            inputOptions: {
-                'Efectivo': 'Efectivo 💵',
-                'Transferencia': 'Transferencia 📱',
-                'Tarjeta Crédito': 'Tarjeta Crédito 💳 (+15%)',
-                'Tarjeta Débito': 'Tarjeta Débito 💳 (+15%)',
-                'Cuenta Corriente': 'Cuenta Corriente (Fiado) 📒'
-            },
-            inputPlaceholder: 'Seleccioná método...',
-            showCancelButton: true
-        });
-
-        if (!metodo) return;
-
-        // Recargo Visual
-        let totalFinal = total;
-        let mensajeHtml = "";
-
-        if (metodo.includes('Tarjeta')) {
-            let recargo = total * 0.15;
-            totalFinal = total + recargo;
-            mensajeHtml = `<div class='alert alert-info'>Total con recargo: <b>$${totalFinal.toFixed(2)}</b></div>`;
-        }
-
-        let cliente = "";
-        if (metodo === 'Cuenta Corriente') {
-            const { value: nombre } = await Swal.fire({title: 'Nombre del Cliente', input: 'text'});
-            if (!nombre) return;
-            cliente = nombre;
-        }
-
-        const confirm = await Swal.fire({
-            title: `Cobrar $${totalFinal.toFixed(2)}`,
-            html: mensajeHtml + "¿Confirmar?",
-            icon: 'question',
-            showCancelButton: true,
-            confirmButtonColor: '#198754',
-            confirmButtonText: 'Sí, Imprimir Ticket'
-        });
-
-        if (!confirm.isConfirmed) return;
-
-        // Enviar al Backend
-        try {
-            const response = await fetch('/api/procesar_venta/', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({
-                    carrito: carrito,
-                    total: total, // Enviamos el total base, el recargo lo manejas visual o en backend
-                    metodo_pago: metodo,
-                    cliente: cliente
-                })
-            });
-            const data = await response.json();
-            if(data.status === 'success'){
-                Swal.fire({
-                    title: '¡Venta Exitosa!',
-                    text: 'Ticket #' + data.ticket_id,
-                    icon: 'success',
-                    timer: 1500,
-                    showConfirmButton: false
-                }).then(() => location.reload());
-            } else {
-                Swal.fire('Error', data.mensaje, 'error');
-            }
-        } catch (e) { console.error(e); }
-    }
-
-    // Atajo de teclado: F2 para cobrar
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'F2') {
-            cobrar();
-        }
+    // --- 1. LÓGICA DE PRODUCTOS ---
+    const buscador = document.getElementById('buscador-ropa');
+    buscador.addEventListener('input', function() {
+        let q = this.value;
+        if (q.length >= 2) filtrarYMostrarModal(q);
     });
+
+    function filtrarYMostrarModal(query) {
+        const listaResultados = document.getElementById('lista-resultados-ropa');
+        listaResultados.innerHTML = '';
+        const productos = [
+            {% for p in productos %}
+            { id: '{{p.id}}', nombre: '{{p.nombre|escapejs}}', talle: '{{p.talle}}', precio: {{p.precio_venta|stringformat:".2f"}}, stock: {{p.stock_actual}} },
+            {% endfor %}
+        ];
+        let filtrados = productos.filter(p => p.nombre.toLowerCase().includes(query.toLowerCase()));
+        if (filtrados.length > 0) {
+            filtrados.forEach(p => {
+                listaResultados.innerHTML += `
+                    <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center p-3" 
+                            onclick="pedirCantidad('${p.id}', '${p.nombre}', '${p.talle}', ${p.precio}, ${p.stock})">
+                        <div>
+                            <span class="fw-bold fs-5 text-dark">${p.nombre}</span>
+                            <span class="badge bg-dark ms-2">Talle: ${p.talle}</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="text-success fw-bold d-block">$${p.precio}</span>
+                            <small class="text-muted">Stock: ${p.stock}</small>
+                        </div>
+                    </button>`;
+            });
+            let modal = new bootstrap.Modal(document.getElementById('modalResultados'));
+            modal.show();
+        }
+    }
+
+    async function pedirCantidad(id, nombre, talle, precio, stock) {
+    // 1. Limpieza total de rastros de modales antes de empezar
+    const cerrarModales = () => {
+        const modalElement = document.getElementById('modalResultados');
+        const modalInstance = bootstrap.Modal.getInstance(modalElement);
+        if (modalInstance) modalInstance.hide();
+        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+        document.body.classList.remove('modal-open');
+        document.body.style.paddingRight = '0';
+    };
+
+    cerrarModales();
+
+    // 2. Pedir cantidad con control de cancelación
+    const { value: cant, isDismissed } = await Swal.fire({
+        title: nombre,
+        text: `Talle: ${talle} (Disponibles: ${stock})`,
+        input: 'number',
+        inputValue: 1,
+        showCancelButton: true,
+        confirmButtonColor: '#d4af37',
+        cancelButtonText: 'Cancelar',
+        // Si cierran con Esc o clic afuera, ejecutamos la limpieza
+        didClose: () => { cerrarModales(); } 
+    });
+
+    if (isDismissed) {
+        cerrarModales();
+        return; 
+    }
+
+    if (cant > 0) {
+        if (parseInt(cant) > stock) {
+            Swal.fire('Error', 'Stock insuficiente', 'error');
+        } else {
+            agregarAlCarrito(id, nombre, talle, precio, parseInt(cant));
+        }
+    }
+}
+
+    function agregarAlCarrito(id, nombre, talle, precio, cant) {
+        let existe = carrito.find(i => i.id === id);
+        if (existe) {
+            existe.cantidad += cant;
+            existe.subtotal = existe.cantidad * existe.precio;
+        } else {
+            carrito.push({ id, nombre, talle, precio, cantidad: cant, subtotal: precio * cant });
+        }
+        actualizarInterfaz();
+    }
+
+    function actualizarInterfaz() {
+        const lista = document.getElementById('carrito-lista');
+        const vacio = document.getElementById('carrito-vacio');
+        lista.innerHTML = '';
+        total = 0;
+        if (carrito.length > 0) {
+            vacio.classList.add('d-none');
+            carrito.forEach((item, index) => {
+                total += item.subtotal;
+                lista.innerHTML += `
+                    <div class="card item-ropa p-3 shadow-sm border-0 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div><h5 class="mb-0 text-dark">${item.nombre} <small class="badge bg-light text-dark border">Talle ${item.talle}</small></h5>
+                            <small class="text-muted">${item.cantidad} x $${item.precio}</small></div>
+                            <div class="text-end text-dark">
+                                <div class="fw-bold fs-5 text-success">$${item.subtotal.toFixed(2)}</div>
+                                <button class="btn btn-sm text-danger" onclick="eliminarItem(${index})"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+        } else { vacio.classList.remove('d-none'); }
+        document.getElementById('total-monto').innerText = total.toFixed(2);
+    }
+
+    // --- 2. LÓGICA DE CLIENTES ---
+    const inputCliente = document.getElementById('buscar-cliente-input');
+    const sugerencias = document.getElementById('sugerencias-clientes');
+    const hiddenClienteId = document.getElementById('cliente-id-seleccionado');
+
+    inputCliente.addEventListener('input', function() {
+        let q = this.value;
+        if (q.length >= 2) {
+            fetch(`/buscar_clientes_json/?q=${q}`)
+                .then(res => res.json())
+                .then(data => {
+                    sugerencias.innerHTML = '';
+                    if (data.length > 0) {
+                        sugerencias.classList.remove('d-none');
+                        data.forEach(c => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'list-group-item list-group-item-action cliente-item';
+                            btn.innerHTML = `<b>${c.nombre}</b> <small class="text-muted">(Saldo: $${c.saldo})</small>`;
+                            btn.onclick = () => {
+                                hiddenClienteId.value = c.id;
+                                inputCliente.value = c.nombre;
+                                sugerencias.classList.add('d-none');
+                            };
+                            sugerencias.appendChild(btn);
+                        });
+                    } else {
+                        sugerencias.classList.add('d-none');
+                    }
+                });
+        } else { sugerencias.classList.add('d-none'); }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!inputCliente.contains(e.target)) sugerencias.classList.add('d-none');
+    });
+
+    // --- 3. ENVIAR DATOS ---
+    function enviarAlBackend(url, data) {
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': '{{ csrf_token }}' },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(resData => {
+            if(resData.status === 'success') {
+                Swal.fire('¡Éxito!', resData.message, 'success').then(() => location.reload());
+            } else {
+                Swal.fire('Error', resData.message, 'error');
+            }
+        });
+    }
+
+    function confirmarVenta() {
+        if (carrito.length === 0) return;
+        enviarAlBackend('/api/procesar_venta/', { 
+            carrito, 
+            total, 
+            metodo_pago: document.getElementById('metodo-pago').value, 
+            cliente_id: hiddenClienteId.value 
+        });
+    }
+
+    async function confirmarConsignacion() {
+        const clienteId = hiddenClienteId.value;
+        if (carrito.length === 0) return Swal.fire('Error', 'Carrito vacío', 'error');
+        if (!clienteId) return Swal.fire('Atención', 'Seleccioná un cliente para entregar ropa', 'warning');
+
+        const result = await Swal.fire({
+            title: '¿Entrega para Probar?',
+            text: `Se entregan ${carrito.length} prendas a ${inputCliente.value}. No genera movimiento de dinero.`,
+            icon: 'info',
+            showCancelButton: true,
+            confirmButtonColor: '#d4af37',
+            confirmButtonText: 'Confirmar Entrega'
+        });
+
+        if (result.isConfirmed) {
+            enviarAlBackend('/api/procesar_consignacion/', { carrito, cliente_id: clienteId });
+        }
+    }
+
+    function vaciarTodo() { carrito = []; actualizarInterfaz(); }
+    function eliminarItem(i) { carrito.splice(i, 1); actualizarInterfaz(); }
 </script>
 {% endblock %}

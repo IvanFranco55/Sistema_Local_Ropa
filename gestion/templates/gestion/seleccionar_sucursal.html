@@ -1,0 +1,32 @@
+{% extends 'gestion/base.html' %}
+{% block content %}
+<div class="container vh-100 d-flex align-items-center justify-content-center">
+    <div class="text-center">
+        <h1 class="display-4 fw-bold mb-5" style="color: #d4af37; font-family: 'Playfair Display', serif;">
+            BIENVENIDO AL PANEL DE GESTIÓN
+        </h1>
+        <p class="text-muted mb-5 fs-4">Por favor, seleccioná la sucursal en la que vas a trabajar:</p>
+        
+        <form method="POST" class="d-flex gap-4 justify-content-center">
+            {% csrf_token %}
+            {% for s in sucursales %}
+            <button type="submit" name="sucursal_id" value="{{ s.id }}" 
+                    class="btn shadow-lg d-flex flex-column align-items-center justify-content-center"
+                    style="width: 300px; height: 300px; background: #1a1a1a; border: 3px solid #d4af37; border-radius: 20px; transition: 0.3s;">
+                <i class="bi bi-shop display-1 text-gold mb-3"></i>
+                <span class="fs-2 fw-bold text-white">{{ s.nombre|upper }}</span>
+            </button>
+            {% endfor %}
+        </form>
+    </div>
+</div>
+
+<style>
+    .btn:hover {
+        transform: scale(1.05);
+        background: #000 !important;
+        box-shadow: 0 0 30px rgba(212, 175, 55, 0.4) !important;
+    }
+    .text-gold { color: #d4af37; }
+</style>
+{% endblock %}
